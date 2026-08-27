@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Bazar - 30 Minutes Delivery</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        .hidden-panel { display: none; }
+        .active-panel { display: block; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" id="logoTrigger">
+                <img id="appLogo" src="https://via.placeholder.com/40" alt="Logo" class="w-10 h-10 rounded-full object-cover border-2 border-white">
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">Public Bazar</h1>
+                    <p class="text-xs text-emerald-100">30 Minutes Delivery</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <select id="modeSwitcher" class="bg-emerald-700 text-white text-sm px-2 py-1 rounded border border-emerald-500 focus:outline-none">
+                    <option value="customer">Customer Panel</option>
+                    <option value="store">Store Panel</option>
+                    <option value="local">Local Shop Panel</option>
+                    <option value="delivery">Delivery Boy Panel</option>
+                    <option value="admin">Master Admin</option>
+                </select>
+                <a id="whatsappBtn" href="https://wa.me/917876482550" target="_blank" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-full text-sm flex items-center space-x-1 shadow">
+                    <i class="fab fa-whatsapp"></i> <span class="hidden sm:inline">Support</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container for Panels -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- 1. CUSTOMER PANEL -->
+        <div id="customerPanel" class="panel-section active-panel">
+            <div class="bg-white rounded-xl shadow p-6 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Welcome to Public Bazar</h2>
+                        <p class="text-sm text-gray-500">Fastest 30 Minutes Delivery across India</p>
+                    </div>
+                    <div id="customerAuthArea" class="mt-4 md:mt-0">
+                        <!-- Filled dynamically -->
+                    </div>
+                </div>
+                <!-- Banner Slider / Notice -->
+                <div class="w-full h-40 bg-emerald-100 rounded-lg flex items-center justify-center text-emerald-800 font-semibold mb-6 overflow-hidden relative">
+                    <img id="displayBanner" src="https://via.placeholder.com/1200x200?text=Public+Bazar+Offers" alt="Banner" class="w-full h-full object-cover">
+                </div>
+            </div>
+
+            <!-- Categories Tabs -->
+            <div class="flex space-x-4 mb-6 border-b pb-2 overflow-x-auto">
+                <button onclick="switchTab('companyStore')" class="px-4 py-2 font-semibold text-emerald-600 border-b-2 border-emerald-600 focus:outline-none">Company Stores</button>
+                <button onclick="switchTab('localMarket')" class="px-4 py-2 font-semibold text-gray-500 focus:outline-none">Local Market Shops</button>
+            </div>
+
+            <!-- Product Catalogs -->
+            <div id="companyStoreView" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                <!-- Dynamically loaded items -->
+            </div>
+            <div id="localMarketView" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 hidden-panel">
+                <!-- Dynamically loaded local items -->
+            </div>
+        </div>
+
+        <!-- 2. STORE PANEL -->
+        <div id="storePanel" class="panel-section hidden-panel">
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-2xl font-bold mb-4 text-emerald-700">Company Dark Store Panel</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-3">Add Product / Catalog</h3>
+                        <form id="storeProductForm" class="space-y-3">
+                            <input type="text" id="spName" placeholder="Product Name" class="w-full p-2 border rounded" required>
+                            <input type="number" id="spPrice" placeholder="Price (₹)" class="w-full p-2 border rounded" required>
+                            <input type="text" id="spCategory" placeholder="Category" class="w-full p-2 border rounded" required>
+                            <input type="file" id="spImage" class="w-full p-2 border rounded" accept="image/*" required>
+                            <button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded font-semibold">Upload Product</button>
+                        </form>
+                    </div>
+                    <div class="border p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-3">Incoming Orders</h3>
+                        <div id="storeOrdersList" class="space-y-2 text-sm text-gray-600">No active orders.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. LOCAL SHOP PANEL -->
+        <div id="localPanel" class="panel-section hidden-panel">
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-2xl font-bold mb-4 text-emerald-700">Local Market Shop Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border p-4 rounded-lg">
+                        <h3 class="font-bold text-lg mb-3">Upload Shop Item</h3>
+                        <form id="localProductForm" class="space-y-3">
+                            <input type="text" id="lpName" placeholder="Product Name" class="w-full p-2 border rounded" required>
+                            <input type="number" id="lpPrice" placeholder="Price with Delivery Included (₹)" class="w-full p-2 border rounded" required>
+                            <input type="file" id="lpImage" class="w-full p-2 border rounded" accept="image/*" required>
+                            <button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded font-semibold">Publish to Local Market</button>
+                        </form>
+                    </div>
+                    <div class="border p-4 rounded-lg bg-gray-50">
+                        <h3 class="font-bold text-lg mb-2">Wallet & Commission (20%)</h3>
+                        <p class="text-sm text-gray-600 mb-2">Total Sales: <span id="localTotalSales" class="font-bold text-gray-900">₹0</span></p>
+                        <p class="text-sm text-gray-600 mb-2">Company Commission (20%): <span id="localCommission" class="font-bold text-red-600">₹0</span></p>
+                        <p class="text-sm text-gray-600">Net Payout Receivable: <span id="localNetPayout" class="font-bold text-emerald-600">₹0</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. DELIVERY BOY PANEL -->
+        <div id="deliveryPanel" class="panel-section hidden-panel">
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-2xl font-bold mb-4 text-emerald-700">Delivery Boy Dashboard</h2>
+                <div id="deliveryAuth" class="mb-4">
+                    <!-- Delivery registration if not logged in -->
+                </div>
+                <div class="border p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3">Assigned Orders (First-Come-First-Serve)</h3>
+                    <div id="deliveryOrdersList" class="text-gray-500">No available orders right now.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. MASTER ADMIN PANEL -->
+        <div id="adminPanel" class="panel-section hidden-panel">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-red-600"><i class="fas fa-shield-alt"></i> Master Admin Control Panel</h2>
+                    <button onclick="logoutAdmin()" class="bg-gray-200 px-3 py-1 rounded text-sm">Lock Panel</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="border p-4 rounded bg-emerald-50">
+                        <h4 class="font-bold text-emerald-800">Global Logo Setup</h4>
+                        <input type="file" id="adminLogoInput" class="w-full my-2 text-xs">
+                        <button onclick="updateGlobalLogo()" class="w-full bg-emerald-600 text-white py-1 rounded text-sm">Update App Logo</button>
+                    </div>
+                    <div class="border p-4 rounded bg-blue-50">
+                        <h4 class="font-bold text-blue-800">Payment Screenshots</h4>
+                        <p class="text-xs text-gray-500 mb-2">Auto-deletes after 2 days.</p>
+                        <div id="adminScreenshotsList" class="max-h-40 overflow-y-auto text-xs space-y-1">Loading...</div>
+                    </div>
+                    <div class="border p-4 rounded bg-purple-50">
+                        <h4 class="font-bold text-purple-800">WhatsApp Inquiries Log</h4>
+                        <div id="adminWhatsAppLogs" class="max-h-40 overflow-y-auto text-xs space-y-1">Loading logs...</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border p-4 rounded">
+                        <h4 class="font-bold mb-2">All Registered Customers & Drivers</h4>
+                        <div id="adminUsersList" class="text-xs text-gray-600 max-h-40 overflow-y-auto space-y-1">Loading users...</div>
+                    </div>
+                    <div class="border p-4 rounded">
+                        <h4 class="font-bold mb-2">Local Shop Approvals & Wallets</h4>
+                        <div id="adminLocalShopsList" class="text-xs text-gray-600 max-h-40 overflow-y-auto space-y-1">Loading shops...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Admin Password Modal -->
+    <div id="adminModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-80">
+            <h3 class="font-bold text-lg mb-3">Master Admin Login</h3>
+            <input type="password" id="adminPassInput" placeholder="Enter Admin Password" class="w-full p-2 border rounded mb-3 text-sm">
+            <div class="flex justify-end space-x-2">
+                <button onclick="closeAdminModal()" class="px-3 py-1 bg-gray-300 rounded text-sm">Cancel</button>
+                <button onclick="verifyAdminPassword()" class="px-3 py-1 bg-red-600 text-white rounded text-sm">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+          apiKey: "AIzaSyBzPB54UFETqwp44RLLG7OCieuBrcLrED8",
+          authDomain: "business-mart-ce95b.firebaseapp.com",
+          databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+          projectId: "business-mart-ce95b",
+          storageBucket: "business-mart-ce95b.firebasestorage.app",
+          messagingSenderId: "170861890839",
+          appId: "1:170861890839:web:0c08c0c7eff0866f533b52",
+          measurementId: "G-R85X333BEJ"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const storage = firebase.storage();
+
+        // Persistent State & Panel Management
+        let currentMode = localStorage.getItem('public_bazar_mode') || 'customer';
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            initPanel();
+            checkCustomerLogin();
+            loadGlobalBranding();
+            loadProducts();
+            setupLogoClickCounter();
+            cleanupOldScreenshots();
+        });
+
+        const modeSwitcher = document.getElementById('modeSwitcher');
+        modeSwitcher.value = currentMode;
+        modeSwitcher.addEventListener('change', (e) => {
+            currentMode = e.target.value;
+            localStorage.setItem('public_bazar_mode', currentMode);
+            initPanel();
+        });
+
+        function initPanel() {
+            document.querySelectorAll('.panel-section').forEach(el => el.classList.add('hidden-panel'));
+            if(currentMode === 'customer') document.getElementById('customerPanel').classList.remove('hidden-panel');
+            if(currentMode === 'store') document.getElementById('storePanel').classList.remove('hidden-panel');
+            if(currentMode === 'local') document.getElementById('localPanel').classList.remove('hidden-panel');
+            if(currentMode === 'delivery') document.getElementById('deliveryPanel').classList.remove('hidden-panel');
+            if(currentMode === 'admin') document.getElementById('adminPanel').classList.remove('hidden-panel');
+        }
+
+        // Hidden 7-Clicks Admin Trigger
+        let clickCount = 0;
+        let clickTimer = null;
+        function setupLogoClickCounter() {
+            document.getElementById('logoTrigger').addEventListener('click', () => {
+                clickCount++;
+                clearTimeout(clickTimer);
+                clickTimer = setTimeout(() => { clickCount = 0; }, 2000);
+                if(clickCount >= 7) {
+                    clickCount = 0;
+                    document.getElementById('adminModal').classList.remove('hidden');
+                }
+            });
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+            document.getElementById('adminPassInput').value = '';
+        }
+
+        function verifyAdminPassword() {
+            const pass = document.getElementById('adminPassInput').value;
+            if(pass === '78764825500') {
+                closeAdminModal();
+                currentMode = 'admin';
+                modeSwitcher.value = 'admin';
+                localStorage.setItem('public_bazar_mode', 'admin');
+                initPanel();
+                loadAdminData();
+            } else {
+                alert('Incorrect Admin Password!');
+            }
+        }
+
+        function logoutAdmin() {
+            currentMode = 'customer';
+            modeSwitcher.value = 'customer';
+            localStorage.setItem('public_bazar_mode', 'customer');
+            initPanel();
+        }
+
+        // Image Compression helper to KB
+        function compressImage(file, callback) {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = event => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 500;
+                    const MAX_HEIGHT = 500;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                    } else {
+                        if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    callback(canvas.toDataURL('image/jpeg', 0.7)); // Compressed Base64 String
+                }
+            }
+        }
+
+        // Global Logo & Branding Storage
+        function updateGlobalLogo() {
+            const file = document.getElementById('adminLogoInput').files[0];
+            if(!file) return alert('Select an image first!');
+            compressImage(file, (base64Img) => {
+                db.ref('settings/logo').set(base64Img).then(() => {
+                    alert('Global App Logo updated successfully across India!');
+                    loadGlobalBranding();
+                });
+            });
+        }
+
+        function loadGlobalBranding() {
+            db.ref('settings/logo').on('value', snapshot => {
+                const logoUrl = snapshot.val();
+                if(logoUrl) {
+                    document.getElementById('appLogo').src = logoUrl;
+                }
+            });
+        }
+
+        // Customer Lifetime Registration (No OTP)
+        function checkCustomerLogin() {
+            let customer = JSON.parse(localStorage.getItem('public_bazar_customer'));
+            const authArea = document.getElementById('customerAuthArea');
+            if(customer) {
+                authArea.innerHTML = `<span class="text-sm font-semibold text-gray-700">Hello, ${customer.name} (${customer.phone})</span>`;
+            } else {
+                authArea.innerHTML = `
+                    <div class="flex space-x-2">
+                        <input type="text" id="custName" placeholder="Your Name" class="p-1.5 border rounded text-sm">
+                        <input type="tel" id="custPhone" placeholder="Phone Number" class="p-1.5 border rounded text-sm">
+                        <button onclick="registerCustomer()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-semibold">Start</button>
+                    </div>
+                `;
+            }
+        }
+
+        function registerCustomer() {
+            const name = document.getElementById('custName').value;
+            const phone = document.getElementById('custPhone').value;
+            if(!name || !phone) return alert('Enter name and phone number');
+            const customerData = { name, phone, timestamp: Date.now() };
+            localStorage.setItem('public_bazar_customer', JSON.stringify(customerData));
+            db.ref('users/customers/' + phone).set(customerData);
+            checkCustomerLogin();
+        }
+
+        // Tabs Toggle in Customer Panel
+        function switchTab(tab) {
+            const compView = document.getElementById('companyStoreView');
+            const localView = document.getElementById('localMarketView');
+            if(tab === 'companyStore') {
+                compView.classList.remove('hidden-panel');
+                localView.classList.add('hidden-panel');
+            } else {
+                compView.classList.add('hidden-panel');
+                localView.classList.remove('hidden-panel');
+            }
+        }
+
+        // Product Upload Handling (Store & Local)
+        document.getElementById('storeProductForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('spName').value;
+            const price = document.getElementById('spPrice').value;
+            const category = document.getElementById('spCategory').value;
+            const file = document.getElementById('spImage').files[0];
+
+            compressImage(file, (base64Img) => {
+                const productData = { name, price, category, image: base64Img, type: 'company', timestamp: Date.now() };
+                db.ref('products/company').push(productData).then(() => {
+                    alert('Product uploaded permanently!');
+                    document.getElementById('storeProductForm').reset();
+                });
+            });
+        });
+
+        document.getElementById('localProductForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('lpName').value;
+            const price = document.getElementById('lpPrice').value;
+            const file = document.getElementById('lpImage').files[0];
+
+            compressImage(file, (base64Img) => {
+                const productData = { name, price, image: base64Img, type: 'local', timestamp: Date.now() };
+                db.ref('products/local').push(productData).then(() => {
+                    alert('Local shop product published successfully!');
+                    document.getElementById('localProductForm').reset();
+                });
+            });
+        });
+
+        // Load Products to Customer Display
+        function loadProducts() {
+            db.ref('products/company').on('value', snapshot => {
+                const container = document.getElementById('companyStoreView');
+                container.innerHTML = '';
+                snapshot.forEach(child => {
+                    const p = child.val();
+                    container.innerHTML += `
+                        <div class="bg-white border rounded-lg p-3 shadow hover:shadow-md transition">
+                            <img src="${p.image}" class="w-full h-36 object-cover rounded mb-2">
+                            <h4 class="font-bold text-sm">${p.name}</h4>
+                            <p class="text-emerald-600 font-bold text-sm">₹${p.price}</p>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${p.category}</span>
+                        </div>
+                    `;
+                });
+            });
+
+            db.ref('products/local').on('value', snapshot => {
+                const container = document.getElementById('localMarketView');
+                container.innerHTML = '';
+                snapshot.forEach(child => {
+                    const p = child.val();
+                    container.innerHTML += `
+                        <div class="bg-white border rounded-lg p-3 shadow hover:shadow-md transition">
+                            <img src="${p.image}" class="w-full h-36 object-cover rounded mb-2">
+                            <h4 class="font-bold text-sm">${p.name}</h4>
+                            <p class="text-emerald-600 font-bold text-sm">₹${p.price} <span class="text-xs text-gray-400 font-normal">(Delivery Inc.)</span></p>
+                            <span class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded">Local Market</span>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // WhatsApp Support tracking hook
+        document.getElementById('whatsappBtn').addEventListener('click', () => {
+            let customer = JSON.parse(localStorage.getItem('public_bazar_customer')) || { name: 'Guest', phone: 'Unknown' };
+            const logData = {
+                name: customer.name,
+                phone: customer.phone,
+                timestamp: Date.now(),
+                message: "Inquired via WhatsApp Support icon"
+            };
+            db.ref('whatsapp_logs').push(logData);
+        });
+
+        // Auto delete screenshots after 2 days (48 hours)
+        function cleanupOldScreenshots() {
+            const twoDaysAgo = Date.now() - (48 * 60 * 60 * 1000);
+            db.ref('payments').orderByChild('timestamp').endAt(twoDaysAgo).once('value', snapshot => {
+                snapshot.forEach(child => {
+                    child.ref.remove();
+                });
+            });
+        }
+
+        // Master Admin Data Load
+        function loadAdminData() {
+            db.ref('users/customers').on('value', snap => {
+                const el = document.getElementById('adminUsersList');
+                el.innerHTML = '';
+                snap.forEach(c => {
+                    el.innerHTML += `<div>👤 ${c.val().name} - ${c.val().phone}</div>`;
+                });
+            });
+
+            db.ref('whatsapp_logs').on('value', snap => {
+                const el = document.getElementById('adminWhatsAppLogs');
+                el.innerHTML = '';
+                snap.forEach(l => {
+                    const data = l.val();
+                    el.innerHTML += `<div>💬 ${data.name} (${data.phone})</div>`;
+                });
+            });
+
+            db.ref('payments').on('value', snap => {
+                const el = document.getElementById('adminScreenshotsList');
+                el.innerHTML = '';
+                snap.forEach(p => {
+                    el.innerHTML += `<div>🖼️ Payment Screenshot Uploaded</div>`;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
+
